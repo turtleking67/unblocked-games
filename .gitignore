@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Unblocked Games — Playground</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1><a href="index.html">Unblocked Games</a></h1>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search games..." />
+      <select id="tagFilter">
+        <option value="">All categories</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <section id="gamesGrid" class="grid" aria-live="polite">
+      <!-- games will be injected here -->
+    </section>
+
+    <div id="empty" class="empty" hidden>
+      No games found. Add entries to games.json.
+    </div>
+  </main>
+
+  <footer>
+    <p>Designed to be a simple static launcher — open games you have rights to embed or host. See README for legal notes.</p>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Play — Unblocked Games</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <h1><a href="index.html">Unblocked Games</a></h1>
+    <nav><a id="backLink" href="index.html">← Back</a></nav>
+  </header>
+
+  <main class="player-main">
+    <div id="meta" class="meta"></div>
+
+    <div id="player" class="player">
+      <div id="iframeContainer" class="iframe-container"></div>
+      <div id="fallback" class="fallback" hidden>
+        <p>Unable to embed this game in an iframe. You can open it in a new tab:</p>
+        <a id="openLink" class="button" target="_blank" rel="noopener noreferrer">Open game in new tab</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>If a game doesn't load in the player, try the open-in-new-tab link.</p>
+  </footer>
+
+  <script>
+  // small inline script to load the selected game by id query parameter
+  (async function () {
+    function q(name) {
+      const url = new URL(location.href);
+      return url.searchParams.get(name);
+    }
+    const id = q('id');
+    const metaEl = document.getElementById('meta');
+    const iframeContainer = document.getElementById('iframeContainer');
+    const fallback = document.getElementById('fallback');
+    const openLink = document.getElementById('openLink');
+
+    if (!id) {
+      metaEl.innerHTML = '<p>No game selected. <a href="index.html">Back to catalog</a></p>';
+      return;
+    }
+
+    try {
+      const res = await fetch('games.json');
+      const games = await res.json();
+      const game = games.find(g => g.id === id);
+      if (!game) {
+        metaEl.innerHTML = '<p>Game not found. <a href="index.html">Back to catalog</a></p>';
+        return;
+      }
+
+      metaEl.innerHTML = `<h2>${escapeHTML(game.title)}</h2><p class="description">${escapeHTML(game.description || '')}</p>`;
+
+      // Create iframe with sandbox and allow attributes — sandbox set to allow-scripts to enable most HTML5 games.
+      const iframe = document.createElement('iframe');
+      iframe.src = game.url;
+      iframe.title = game.title;
+      iframe.loading = 'lazy';
+      iframe.className = 'game-iframe';
+      iframe.setAttribute('allowfullscreen', '');
+      // try reasonable sandbox attribute but allow-scripts; remove sandbox if it breaks some games (edit as needed)
+      // iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-same-origin');
+
+      // Show the iframe, but if embedding is blocked, offer fallback
+      iframe.onload = () => {
+        // try to detect frame blocking: some sites refuse to load and show empty; we still show it and provide fallback link.
+      };
+      iframe.onerror = () => {
+        iframeContainer.innerHTML = '';
+        fallback.hidden = false;
+      };
+
+      iframeContainer.innerHTML = '';
+      iframeContainer.appendChild(iframe);
+
+      openLink.href = game.url;
+    } catch (err) {
+      metaEl.innerHTML = '<p>Error loading game info. See console for details.</p>';
+      console.error(err);
+    }
+
+    function escapeHTML(s) {
+      if (!s) return '';
+      return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+  })();
+  </script>
+</body>
+</html>
+:root{
+  --bg:#0f1724;
+  --card:#0b1220;
+  --accent:#7dd3fc;
+  --muted:#94a3b8;
+  --text:#e6eef7;
+  --gap:16px;
+  --radius:10px;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:linear-gradient(180deg,#071025 0%, #0b1724 100%);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+a{color:var(--accent); text-decoration:none}
+.site-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:18px;
+  gap:12px;
+  border-bottom:1px solid rgba(255,255,255,0.03);
+  background:rgba(255,255,255,0.01);
+}
+.site-header h1{margin:0;font-size:1.05rem}
+.controls{display:flex;gap:8px;align-items:center}
+.controls input[type="search"]{
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid rgba(255,255,255,0.04);
+  background:transparent;
+  color:var(--text);
+  min-width:220px;
+}
+.controls select{
+  padding:8px;border-radius:8px;background:transparent;color:var(--text);border:1px solid rgba(255,255,255,0.04);
+}
+main{padding:20px;flex:1}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+  gap:var(--gap);
+}
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  padding:12px;
+  border-radius:var(--radius);
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  transition:transform .12s ease, box-shadow .12s ease;
+  border:1px solid rgba(255,255,255,0.02);
+}
+.card:hover{transform:translateY(-4px);box-shadow:0 8px 20px rgba(2,6,23,0.6)}
+.thumb{
+  height:110px;
+  border-radius:8px;
+  background-size:cover;
+  background-position:center;
+  border:1px solid rgba(255,255,255,0.02);
+}
+.title{font-weight:600;font-size:0.95rem}
+.meta-row{display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;color:var(--muted)}
+.button{
+  display:inline-block;padding:8px 10px;border-radius:8px;background:var(--accent);color:#001827;font-weight:600;text-decoration:none;margin-top:6px;
+}
+.empty{color:var(--muted);text-align:center;padding:40px}
+
+.player-main{padding:20px;max-width:1100px;margin:0 auto}
+.iframe-container{width:100%;height:600px;background:#000;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.03)}
+.game-iframe{width:100%;height:100%;border:0}
+.fallback{margin-top:12px}
+.description{color:var(--muted);max-width:70ch}
+
+footer{padding:14px 20px;border-top:1px solid rgba(255,255,255,0.02);font-size:0.9rem;color:var(--muted)}
+@media (max-width:700px){
+  .iframe-container{height:420px}
+  .controls input{min-width:120px}
+}// app.js - loads games.json, renders grid, search and tag filter
+async function init() {
+  const res = await fetch('games.json');
+  const games = await res.json();
+  const grid = document.getElementById('gamesGrid');
+  const search = document.getElementById('search');
+  const tagFilter = document.getElementById('tagFilter');
+  const empty = document.getElementById('empty');
+
+  // collect tags
+  const tagSet = new Set();
+  games.forEach(g => (g.tags || []).forEach(t => tagSet.add(t)));
+  const tags = Array.from(tagSet).sort();
+  tags.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t;
+    opt.textContent = t;
+    tagFilter.appendChild(opt);
+  });
+
+  function render(list) {
+    grid.innerHTML = '';
+    if (!list.length) {
+      empty.hidden = false;
+      return;
+    }
+    empty.hidden = true;
+    list.forEach(game => {
+      const a = document.createElement('a');
+      a.href = `player.html?id=${encodeURIComponent(game.id)}`;
+      a.className = 'card';
+      a.innerHTML = `
+        <div class="thumb" style="background-image:url('${escapeAttr(game.thumbnail || 'https://via.placeholder.com/320x180?text=Game')}')"></div>
+        <div class="title">${escapeHTML(game.title)}</div>
+        <div class="meta-row">
+          <div class="muted">${escapeHTML((game.tags||[]).join(', '))}</div>
+          <div><span class="button">Play</span></div>
+        </div>
+      `;
+      grid.appendChild(a);
+    });
+  }
+
+  function matches(game, q, tag) {
+    if (tag && !(game.tags || []).includes(tag)) return false;
+    if (!q) return true;
+    const s = (game.title + ' ' + (game.description || '') + ' ' + (game.tags||[]).join(' ')).toLowerCase();
+    return s.includes(q.toLowerCase());
+  }
+
+  function update() {
+    const qv = search.value.trim();
+    const tag = tagFilter.value;
+    const filtered = games.filter(g => matches(g, qv, tag));
+    render(filtered);
+  }
+
+  search.addEventListener('input', update);
+  tagFilter.addEventListener('change', update);
+
+  render(games);
+
+  function escapeHTML(s) {
+    if (!s) return '';
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function escapeAttr(s) {
+    if (!s) return '';
+    return s.replace(/"/g, '&quot;');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+[
+  {
+    "id": "example-2048",
+    "title": "2048 (example)",
+    "description": "Open-source 2048 clone (example). Replace with games you are allowed to embed/host.",
+    "url": "https://gabrielecirulli.github.io/2048/",
+    "thumbnail": "https://raw.githubusercontent.com/gabrielecirulli/2048/master/256.png",
+    "tags": ["puzzle", "singleplayer"]
+  },
+  {
+    "id": "placeholder-1",
+    "title": "Placeholder Game",
+    "description": "This is a placeholder entry. Replace url with a page you can embed or host.",
+    "url": "https://example.com/",
+    "thumbnail": "https://via.placeholder.com/320x180?text=Replace+me",
+    "tags": ["demo"]
+  }
+]
+```markdown
+# Unblocked Games — Static Launcher
+
+This repository is a minimal static website to catalog and launch HTML5/web games.
+
+Features:
+- Static (no server required) — works on GitHub Pages / Netlify / Vercel.
+- Simple searchable grid loaded from `games.json`.
+- Player page (iframe) with fallback "Open in new tab".
+- Responsive and easy to customize.
+
+Important legal & practical notes:
+- Do not host or embed games unless you have the rights/permission. Many commercial games are copyrighted.
+- Many third-party sites set headers (X-Frame-Options / Content-Security-Policy) that prevent embedding via iframe. The player includes a fallback link to open the game in a new tab.
+- If you want to host games yourself, ensure you have the right to redistribute and pay attention to licensing.
+
+How to use
+1. Clone or download this project.
+2. Edit `games.json` to add/remove game entries. Each entry needs:
+   - id: unique id string
+   - title: displayed title
+   - url: the target page to load (iframe or direct)
+   - thumbnail: image used in the grid
+   - description: short description (optional)
+   - tags: array of tags (optional)
+3. Open `index.html` in your browser (or serve with a static server for local fetch to work, e.g. `npx http-server` or `python -m http.server`).
+4. Deploy to GitHub Pages:
+   - Push the repo to GitHub.
+   - Enable Pages from the repository settings (branch: main / gh-pages).
+   - Or deploy to Netlify/Vercel by connecting the repo.
+
+Security & hosting tips
+- Use HTTPS hosting.
+- Consider adding a Content-Security-Policy header if you self-host.
+- If users can submit games, add moderation to prevent unsafe/malicious links.
+
+Customizations you might add
+- Categories + pagination
+- User submissions with moderation (requires backend)
+- Ratings / comments
+- Analytics (privacy note: inform users)
+
+License
+- This scaffold is provided as-is. Add your license as needed.
+```
+# typical static-site ignores
+node_modules/
+.env
+.DS_Store
